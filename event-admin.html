@@ -154,7 +154,7 @@ async function savePersonChanges(){
  let r;if(id)r=await db.from("event_people").update(payload).eq("id",Number(id));else r=await db.from("event_people").insert(payload);
  $("confirmPersonSave").disabled=false;
  if(r.error){closePersonConfirm();showMsg("personMsg","儲存失敗："+r.error.message,true);return;}
- closePersonConfirm();$("personForm").reset();$("personId").value="";originalPerson=null;showMsg("personMsg",id?"名冊變更已儲存。":"名冊已新增。");await loadPeople();
+ closePersonConfirm();$("personForm").reset();$("personId").value="";originalPerson=null;toggleStaffUnitField();showMsg("personMsg",id?"名冊變更已儲存。":"名冊已新增。");await loadPeople();
 }
 $("personForm").addEventListener("submit",async e=>{e.preventDefault();hideMsg("personMsg");const id=$("personId").value;if(id){showPersonConfirm(currentPersonPayload());return;}await savePersonChanges();});
 $("confirmPersonSave").addEventListener("click",savePersonChanges);
@@ -162,7 +162,7 @@ $("cancelPersonConfirm").addEventListener("click",closePersonConfirm);
 $("personConfirmModal").addEventListener("click",e=>{if(e.target===$("personConfirmModal"))closePersonConfirm();});
 $("personType").addEventListener("change",toggleStaffUnitField);
 $("peopleTypeFilter").addEventListener("change",renderPeople);
-$("cancelPerson").addEventListener("click",()=>{$("personForm").reset();$("personId").value="";originalPerson=null;hideMsg("personMsg");closePersonConfirm();});
+$("cancelPerson").addEventListener("click",()=>{$("personForm").reset();$("personId").value="";originalPerson=null;toggleStaffUnitField();hideMsg("personMsg");closePersonConfirm();});
 document.querySelectorAll("[data-tab]").forEach(btn=>btn.addEventListener("click",async()=>{document.querySelectorAll("[data-tab]").forEach(x=>x.classList.toggle("secondary",x!==btn));["batches","people","registrations"].forEach(t=>$("tab-"+t).classList.toggle("hidden",t!==btn.dataset.tab));if(btn.dataset.tab==="registrations")await loadRegistrations();}));
 async function reviewIdentity(registrationId,kind){
  const select=$("registrations").querySelector('[data-review-select="'+registrationId+'"]');
