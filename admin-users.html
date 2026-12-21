@@ -21,7 +21,7 @@ h2{font-size:18px;color:#44633f;margin:0 0 12px}.muted{color:#6c7a67;font-size:1
 <section class="panel">
 <div class="top"><div><h2>管理人員名單</h2><div class="muted">停用後，該帳號即無法通過管理中心及各系統的授權檢查。</div></div><button id="reload" class="secondary" type="button">重新載入</button></div>
 <div id="listMessage" class="message">正在驗證最高管理員身分……</div>
-<div class="table-wrap"><table><thead><tr><th>Email</th><th>角色</th><th>狀態</th><th>建立時間</th><th>操作</th></tr></thead><tbody id="rows"><tr><td colspan="5">讀取中……</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Email</th><th>統一管理中心角色</th><th>公務車系統角色</th><th>狀態</th><th>建立時間</th><th>操作</th></tr></thead><tbody id="rows"><tr><td colspan="5">讀取中……</td></tr></tbody></table></div>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -51,10 +51,10 @@ async function load(){
  msg("listMessage","正在載入管理人員名單……");
  const r=await db.from("admin_authorizations").select("email,role,is_active,created_at").order("created_at",{ascending:true});
  if(r.error){msg("listMessage","讀取失敗："+r.error.message,"error");return;}
- rows=r.data||[];render();msg("listMessage","共 "+rows.length+" 個管理帳號。","success");
+ rows=r.data||[];const roles=await db.from("system_authorizations").select("email,system_key,role,is_active");if(roles.error){msg("listMessage","讀取系統角色失敗："+roles.error.message,"error");return;}rows=rows.map(x=>({...x,systemRoles:(roles.data||[]).filter(a=>a.email.toLowerCase()===x.email.toLowerCase())}));render();msg("listMessage","共 "+rows.length+" 個管理帳號。","success");
 }
 function render(){
- $("rows").innerHTML=rows.map(r=>'<tr><td>'+esc(r.email)+'</td><td>'+(r.role==="owner"?"最高管理員":"一般管理員")+'</td><td><span class="pill '+(r.is_active?"":"off")+'">'+(r.is_active?"啟用中":"已停用")+'</span></td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleDateString("zh-TW"):"—")+'</td><td>'+(r.role==="owner"?"—":'<div class="actions"><button class="'+(r.is_active?"danger":"secondary")+'" data-email="'+esc(r.email)+'" data-active="'+(!r.is_active)+'">'+(r.is_active?"停用":"重新啟用")+'</button></div>')+'</td></tr>').join("")||'<tr><td colspan="5">目前沒有管理人員。</td></tr>';
+ $("rows").innerHTML=rows.map(r=>'<tr><td>'+esc(r.email)+'</td><td>'+(r.role==="owner"?"最高管理員":"一般管理員")+'</td><td><span class="pill '+(r.is_active?"":"off")+'">'+(r.is_active?"啟用中":"已停用")+'</span></td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleDateString("zh-TW"):"—")+'</td><td>'+(r.role==="owner"?"—":'<div class="actions"><button class="'+(r.is_active?"danger":"secondary")+'" data-email="'+esc(r.email)+'" data-active="'+(!r.is_active)+'">'+(r.is_active?"停用":"重新啟用")+'</button></div>')+'</td></tr>').join("")||'<tr><td colspan="6">目前沒有管理人員。</td></tr>';
  $("rows").querySelectorAll("button[data-email]").forEach(b=>b.addEventListener("click",()=>toggle(b.dataset.email,b.dataset.active==="true")));
 }
 $("addForm").addEventListener("submit",async e=>{
