@@ -17,7 +17,7 @@ h2{font-size:18px;color:#44633f;margin:0 0 12px}.muted{color:#6c7a67;font-size:1
 <div class="grid" style="margin-top:16px">
 <div class="field"><label for="supportDate">支援日期 *</label><input id="supportDate" type="date" required></div>
 <div class="field"><label for="departureTime">出發時間</label><input id="departureTime" type="time"></div>
-<div class="field"><label for="pickup">上車地點 *</label><input id="pickup" required placeholder="例如：總社、社區"></div>
+<div class="field"><label for="pickup">上車地點 *</label><select id="pickup" required><option value="">請選擇上車地點</option><option value="總社">總社</option><option value="社區">社區</option><option value="其他">其他</option></select></div>
 <div class="field"><label for="destination">目的地 *</label><input id="destination" required placeholder="例如：大安區"></div>
 <div class="field"><label for="driver">駕駛人 *</label><input id="driver" required placeholder="輸入安排駕駛人姓名"></div>
 <div class="field"><label for="duration">支援時間（分鐘）</label><input id="duration" type="number" min="0" step="1" placeholder="選填"></div>
