@@ -21,7 +21,7 @@ h2{font-size:18px;color:#44633f;margin:0 0 12px}.muted{color:#6c7a67;font-size:1
 <section class="panel">
 <div class="top"><div><h2>管理人員名單</h2><div class="muted">停用後，該帳號即無法通過管理中心及各系統的授權檢查。</div></div><button id="reload" class="secondary" type="button">重新載入</button></div>
 <div id="listMessage" class="message">正在驗證最高管理員身分……</div>
-<div class="table-wrap"><table><thead><tr><th>Email</th><th>統一管理中心角色</th><th>公務車系統角色</th><th>狀態</th><th>建立時間</th><th>操作</th></tr></thead><tbody id="rows"><tr><td colspan="5">讀取中……</td></tr></tbody></table></div>
+<div class="table-wrap"><table><thead><tr><th>Email</th><th>管理角色</th><th>狀態</th><th>建立時間</th><th>操作</th></tr></thead><tbody id="rows"><tr><td colspan="5">讀取中……</td></tr></tbody></table></div>
 </section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
@@ -51,11 +51,12 @@ async function load(){
  msg("listMessage","正在載入管理人員名單……");
  const r=await db.from("admin_authorizations").select("email,role,is_active,created_at").order("created_at",{ascending:true});
  if(r.error){msg("listMessage","讀取失敗："+r.error.message,"error");return;}
- rows=r.data||[];const roles=await db.from("system_authorizations").select("email,system_key,role,is_active");if(roles.error){msg("listMessage","讀取系統角色失敗："+roles.error.message,"error");return;}rows=rows.map(x=>({...x,systemRoles:(roles.data||[]).filter(a=>a.email.toLowerCase()===x.email.toLowerCase())}));render();msg("listMessage","共 "+rows.length+" 個管理帳號。","success");
+ rows=r.data||[];render();msg("listMessage","共 "+rows.length+" 個管理帳號。","success");
 }
 function render(){
- $("rows").innerHTML=rows.map(r=>'<tr><td>'+esc(r.email)+'</td><td>'+(r.role==="owner"?"最高管理員":"一般管理員")+'</td><td><span class="pill '+(r.is_active?"":"off")+'">'+(r.is_active?"啟用中":"已停用")+'</span></td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleDateString("zh-TW"):"—")+'</td><td>'+(r.role==="owner"?"—":'<div class="actions"><button class="'+(r.is_active?"danger":"secondary")+'" data-email="'+esc(r.email)+'" data-active="'+(!r.is_active)+'">'+(r.is_active?"停用":"重新啟用")+'</button></div>')+'</td></tr>').join("")||'<tr><td colspan="6">目前沒有管理人員。</td></tr>';
+ $("rows").innerHTML=rows.map(r=>'<tr><td>'+esc(r.email)+'</td><td>'+(r.role==="owner"?"最高管理員":r.role==="department_admin"?"部門管理員":"一般管理員")+'</td><td><span class="pill '+(r.is_active?"":"off")+'">'+(r.is_active?"啟用中":"已停用")+'</span></td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleDateString("zh-TW"):"—")+'</td><td>'+(r.role==="owner"?"—":'<div class="actions"><button class="secondary" data-role-email="'+esc(r.email)+'" data-role="'+(r.role==="department_admin"?"admin":"department_admin")+'">'+(r.role==="department_admin"?"改為一般管理員":"授權為部門管理員")+'</button><button class="'+(r.is_active?"danger":"secondary")+'" data-email="'+esc(r.email)+'" data-active="'+(!r.is_active)+'">'+(r.is_active?"停用":"重新啟用")+'</button></div>')+'</td></tr>').join("")||'<tr><td colspan="5">目前沒有管理人員。</td></tr>';
  $("rows").querySelectorAll("button[data-email]").forEach(b=>b.addEventListener("click",()=>toggle(b.dataset.email,b.dataset.active==="true")));
+ $("rows").querySelectorAll("button[data-role-email]").forEach(b=>b.addEventListener("click",()=>changeRole(b.dataset.roleEmail,b.dataset.role)));
 }
 $("addForm").addEventListener("submit",async e=>{
  e.preventDefault();const email=$("email").value.trim().toLowerCase();
@@ -89,6 +90,15 @@ async function toggle(email,active){
  if(!confirm((active?"重新啟用":"停用")+" "+email+" 的管理權限？"))return;
  const r=await db.from("admin_authorizations").update({is_active:active,updated_at:new Date().toISOString()}).eq("email",email).neq("role","owner");
  if(r.error){msg("listMessage","更新失敗："+r.error.message,"error");return;}
+ await load();
+}
+async function changeRole(email,role){
+ const label=role==="department_admin"?"部門管理員":"一般管理員";
+ if(!confirm("確定將 "+email+" 的角色變更為「"+label+"」？\n部門管理員可管理公務車系統紀錄。"))return;
+ const r=await db.from("admin_authorizations").update({role,updated_at:new Date().toISOString()}).eq("email",email).neq("role","owner");
+ if(r.error){msg("listMessage","角色變更失敗："+r.error.message,"error");return;}
+ if(role==="department_admin"){const a=await db.from("system_authorizations").upsert({email,system_key:"vehicle_support",role:"department_admin",is_active:true,created_by:OWNER,updated_at:new Date().toISOString()},{onConflict:"email,system_key"});if(a.error){msg("listMessage","管理中心角色已更新，但公務車授權寫入失敗："+a.error.message,"error");return;}}
+ else{const a=await db.from("system_authorizations").update({is_active:false,updated_at:new Date().toISOString()}).eq("email",email).eq("system_key","vehicle_support");if(a.error){msg("listMessage","管理中心角色已更新，但公務車授權停用失敗："+a.error.message,"error");return;}}
  await load();
 }
 $("reload").addEventListener("click",load);
