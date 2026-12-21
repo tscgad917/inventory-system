@@ -7,7 +7,7 @@
 <style>
 *{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:#3f4b3b;font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft JhengHei",sans-serif;line-height:1.6}
 header{background:#44633f;color:#fff;padding:22px 18px}header .inner,main{max-width:920px;margin:auto}h1{font-size:22px;margin:0}main{padding:24px 16px 48px}.panel{background:#fff;border:1px solid #dfe7dc;border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 4px 14px #1f37200a}
-h2{font-size:18px;color:#44633f;margin:0 0 12px}.muted{color:#6c7a67;font-size:14px}.controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:220px}label{font-size:14px;font-weight:600}input{font:inherit;border:1px solid #cfd9d2;border-radius:8px;padding:11px 12px;min-width:0}button,a.btn{font:inherit;font-size:14px;border:0;border-radius:8px;padding:11px 15px;background:#44633f;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}button.secondary,a.secondary{background:#edf3ed;color:#365333;border:1px solid #d5e2d5}button.danger{background:#9b3434}button:disabled{opacity:.55;cursor:not-allowed}.message{margin-top:12px;font-size:14px;white-space:pre-wrap}.error{color:#b91c1c}.success{color:#166534}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:550px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #e5ebe4;font-size:14px}th{background:#f5f8f4;color:#4a5e4a}.pill{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;background:#eaf3ec;color:#44633f}.pill.off{background:#fcecec;color:#9b3434}.actions{display:flex;gap:7px;flex-wrap:wrap}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+h2{font-size:18px;color:#44633f;margin:0 0 12px}.muted{color:#6c7a67;font-size:14px}.controls{display:flex;gap:10px;align-items:end;flex-wrap:wrap}.field{display:flex;flex-direction:column;gap:5px;flex:1;min-width:220px}label{font-size:14px;font-weight:600}input{font:inherit;border:1px solid #cfd9d2;border-radius:8px;padding:11px 12px;min-width:0}button,a.btn{font:inherit;font-size:14px;border:0;border-radius:8px;padding:11px 15px;background:#44633f;color:#fff;cursor:pointer;text-decoration:none;display:inline-block}button.secondary,a.secondary{background:#edf3ed;color:#365333;border:1px solid #d5e2d5}button.danger{background:#9b3434}button:disabled{opacity:.55;cursor:not-allowed}.message{margin-top:12px;font-size:14px;white-space:pre-wrap}.error{color:#b91c1c}.success{color:#166534}.table-wrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:550px}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid #e5ebe4;font-size:14px}th{background:#f5f8f4;color:#4a5e4a}.pill{display:inline-block;border-radius:999px;padding:3px 9px;font-size:12px;background:#eaf3ec;color:#44633f}.pill.off{background:#fcecec;color:#9b3434}.actions{display:flex;gap:7px;flex-wrap:wrap}.top{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}.modal{position:fixed;inset:0;background:#17241780;display:none;align-items:center;justify-content:center;padding:16px;z-index:1000}.modal-card{background:#fff;width:min(460px,100%);border-radius:14px;padding:22px;box-shadow:0 18px 50px #0003}.choice{display:flex;align-items:center;gap:10px;padding:11px;border:1px solid #e0e8df;border-radius:9px;margin:8px 0;font-weight:500}.choice input{accent-color:#44633f}.modal-actions{display:flex;justify-content:flex-end;gap:9px;margin-top:18px}
 </style>
 </head>
 <body>
@@ -23,6 +23,15 @@ h2{font-size:18px;color:#44633f;margin:0 0 12px}.muted{color:#6c7a67;font-size:1
 <div id="listMessage" class="message">正在驗證最高管理員身分……</div>
 <div class="table-wrap"><table><thead><tr><th>Email</th><th>管理角色</th><th>狀態</th><th>建立時間</th><th>操作</th></tr></thead><tbody id="rows"><tr><td colspan="5">讀取中……</td></tr></tbody></table></div>
 </section>
+<div id="roleModal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+<div class="modal-card"><h2 id="modalTitle">管理人員異動</h2><div id="modalEmail" class="muted" style="margin-bottom:12px"></div>
+<div style="font-weight:600;font-size:14px;margin-bottom:6px">管理角色（擇一）</div>
+<label class="choice"><input type="radio" name="editRole" value="admin"> 一般管理員</label>
+<label class="choice"><input type="radio" name="editRole" value="department_admin"> 部門管理員（可管理公務車支援系統）</label>
+<div style="font-weight:600;font-size:14px;margin:14px 0 6px">帳號狀態</div>
+<label class="choice"><input type="checkbox" id="editActive"> 啟用此管理帳號</label>
+<div class="muted">儲存後將同步更新管理角色及公務車系統授權。最高管理員帳號不可由此視窗異動。</div>
+<div id="modalMessage" class="message"></div><div class="modal-actions"><button type="button" class="secondary" id="modalCancel">取消</button><button type="button" id="modalSave">確認異動</button></div></div></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
@@ -54,9 +63,8 @@ async function load(){
  rows=r.data||[];render();msg("listMessage","共 "+rows.length+" 個管理帳號。","success");
 }
 function render(){
- $("rows").innerHTML=rows.map(r=>'<tr><td>'+esc(r.email)+'</td><td>'+(r.role==="owner"?"最高管理員":r.role==="department_admin"?"部門管理員":"一般管理員")+'</td><td><span class="pill '+(r.is_active?"":"off")+'">'+(r.is_active?"啟用中":"已停用")+'</span></td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleDateString("zh-TW"):"—")+'</td><td>'+(r.role==="owner"?"—":'<div class="actions"><button class="secondary" data-role-email="'+esc(r.email)+'" data-role="'+(r.role==="department_admin"?"admin":"department_admin")+'">'+(r.role==="department_admin"?"改為一般管理員":"授權為部門管理員")+'</button><button class="'+(r.is_active?"danger":"secondary")+'" data-email="'+esc(r.email)+'" data-active="'+(!r.is_active)+'">'+(r.is_active?"停用":"重新啟用")+'</button></div>')+'</td></tr>').join("")||'<tr><td colspan="5">目前沒有管理人員。</td></tr>';
- $("rows").querySelectorAll("button[data-email]").forEach(b=>b.addEventListener("click",()=>toggle(b.dataset.email,b.dataset.active==="true")));
- $("rows").querySelectorAll("button[data-role-email]").forEach(b=>b.addEventListener("click",()=>changeRole(b.dataset.roleEmail,b.dataset.role)));
+ $("rows").innerHTML=rows.map(r=>'<tr><td>'+esc(r.email)+'</td><td>'+(r.role==="owner"?"最高管理員":r.role==="department_admin"?"部門管理員":"一般管理員")+'</td><td><span class="pill '+(r.is_active?"":"off")+'">'+(r.is_active?"啟用中":"已停用")+'</span></td><td>'+esc(r.created_at?new Date(r.created_at).toLocaleDateString("zh-TW"):"—")+'</td><td>'+(r.role==="owner"?"—":'<div class="actions"><button class="secondary" data-edit-email="'+esc(r.email)+'">異動</button></div>')+'</td></tr>').join("")||'<tr><td colspan="5">目前沒有管理人員。</td></tr>';
+ $("rows").querySelectorAll("button[data-edit-email]").forEach(b=>b.addEventListener("click",()=>openEdit(b.dataset.editEmail)));
 }
 $("addForm").addEventListener("submit",async e=>{
  e.preventDefault();const email=$("email").value.trim().toLowerCase();
@@ -85,22 +93,35 @@ $("addForm").addEventListener("submit",async e=>{
   await load();
  }finally{$("addBtn").disabled=false;}
 });
-async function toggle(email,active){
- if(email===OWNER){alert("不可停用最高管理員。");return;}
- if(!confirm((active?"重新啟用":"停用")+" "+email+" 的管理權限？"))return;
- const r=await db.from("admin_authorizations").update({is_active:active,updated_at:new Date().toISOString()}).eq("email",email).neq("role","owner");
- if(r.error){msg("listMessage","更新失敗："+r.error.message,"error");return;}
- await load();
+let editEmail="";
+function openEdit(email){
+ const r=rows.find(x=>x.email===email);if(!r||r.role==="owner")return;
+ editEmail=email;$("modalEmail").textContent=email;
+ document.querySelectorAll('input[name="editRole"]').forEach(x=>x.checked=x.value===r.role);
+ $("editActive").checked=!!r.is_active;$("modalMessage").textContent="";
+ $("roleModal").style.display="flex";
 }
-async function changeRole(email,role){
- const label=role==="department_admin"?"部門管理員":"一般管理員";
- if(!confirm("確定將 "+email+" 的角色變更為「"+label+"」？\n部門管理員可管理公務車系統紀錄。"))return;
- const r=await db.from("admin_authorizations").update({role,updated_at:new Date().toISOString()}).eq("email",email).neq("role","owner");
- if(r.error){msg("listMessage","角色變更失敗："+r.error.message,"error");return;}
- if(role==="department_admin"){const a=await db.from("system_authorizations").upsert({email,system_key:"vehicle_support",role:"department_admin",is_active:true,created_by:OWNER,updated_at:new Date().toISOString()},{onConflict:"email,system_key"});if(a.error){msg("listMessage","管理中心角色已更新，但公務車授權寫入失敗："+a.error.message,"error");return;}}
- else{const a=await db.from("system_authorizations").update({is_active:false,updated_at:new Date().toISOString()}).eq("email",email).eq("system_key","vehicle_support");if(a.error){msg("listMessage","管理中心角色已更新，但公務車授權停用失敗："+a.error.message,"error");return;}}
- await load();
-}
+function closeEdit(){$("roleModal").style.display="none";editEmail="";}
+$("modalCancel").addEventListener("click",closeEdit);
+$("roleModal").addEventListener("click",e=>{if(e.target===$("roleModal"))closeEdit();});
+$("modalSave").addEventListener("click",async()=>{
+ if(!editEmail)return;
+ const role=document.querySelector('input[name="editRole"]:checked')?.value;
+ if(!role){msg("modalMessage","請選擇管理角色。","error");return;}
+ const active=$("editActive").checked,btn=$("modalSave");btn.disabled=true;
+ try{
+  const r=await db.from("admin_authorizations").update({role,is_active:active,updated_at:new Date().toISOString()}).eq("email",editEmail).neq("role","owner");
+  if(r.error)throw new Error("管理角色更新失敗："+r.error.message);
+  if(role==="department_admin"&&active){
+   const a=await db.from("system_authorizations").upsert({email:editEmail,system_key:"vehicle_support",role:"department_admin",is_active:true,created_by:OWNER,updated_at:new Date().toISOString()},{onConflict:"email,system_key"});
+   if(a.error)throw new Error("管理角色已更新，但公務車授權同步失敗："+a.error.message);
+  }else{
+   const a=await db.from("system_authorizations").update({is_active:false,updated_at:new Date().toISOString()}).eq("email",editEmail).eq("system_key","vehicle_support");
+   if(a.error)throw new Error("管理角色已更新，但公務車授權停用失敗："+a.error.message);
+  }
+  closeEdit();await load();
+ }catch(e){msg("modalMessage",e.message,"error");}finally{btn.disabled=false;}
+});
 $("reload").addEventListener("click",load);
 init().catch(e=>{console.error(e);msg("listMessage","驗證或載入失敗："+e.message+"。請先在 Supabase 執行 admin-authorizations.sql。","error");});
 })();
