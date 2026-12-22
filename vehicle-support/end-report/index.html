@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>公務車使用結束回報｜淡水信用合作社</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f4f7f2;color:#3f4b3b;font-family:"Noto Sans TC",-apple-system,BlinkMacSystemFont,"Segoe UI","Microsoft JhengHei",sans-serif;line-height:1.6}header{background:#44633f;color:#fff;padding:22px 18px}header .inner,main{max-width:760px;margin:auto}h1{font-size:22px;margin:0}main{padding:22px 14px 40px}.panel{background:#fff;border:1px solid #dfe7dc;border-radius:14px;padding:20px;margin-bottom:16px;box-shadow:0 4px 14px #1f37200a}h2{font-size:18px;color:#44633f;margin:0 0 12px}.muted{color:#6c7a67;font-size:14px}.field{display:flex;flex-direction:column;gap:5px;margin-bottom:14px}label{font-size:14px;font-weight:600}input,select{font:inherit;border:1px solid #cfd9d2;border-radius:9px;padding:11px 12px;width:100%;background:#fff}button{font:inherit;border:0;border-radius:9px;padding:12px 16px;background:#44633f;color:#fff;cursor:pointer;width:100%;font-weight:600}button.secondary{background:#edf3ed;color:#365333;border:1px solid #d5e2d5}button:disabled{opacity:.55;cursor:not-allowed}.message{margin-top:12px;font-size:14px;white-space:pre-wrap}.error{color:#b91c1c}.success{color:#166534}.record{border:1px solid #d9e3d8;border-radius:10px;padding:13px;margin:10px 0;display:flex;gap:10px;align-items:flex-start}.record input{width:auto;margin-top:5px}.record strong{display:block;color:#365333}.record small{display:block;color:#6c7a67}.photo-box{border:1px dashed #b7c9b5;background:#f8fbf7;border-radius:10px;padding:14px;text-align:center}.photo-box input{border:0;padding:10px 0}.preview{max-width:100%;max-height:300px;border-radius:10px;margin-top:10px;display:none}.hint{font-size:12px;color:#71806d;margin-top:6px}.badge{display:inline-block;background:#e8f2e6;color:#365333;border-radius:99px;padding:3px 10px;font-size:12px}.foot{text-align:center;color:#7b8777;font-size:12px;padding:10px}
+</style>
+</head>
+<body>
+<header><div class="inner"><div style="font-size:13px;opacity:.85">淡水信用合作社｜公務車使用紀錄</div><h1>公務車使用結束回報</h1><div style="font-size:13px;opacity:.85">駕駛人完成停車後，請拍攝儀表板並回報本次使用紀錄</div></div></header>
+<main>
+<section class="panel">
+<h2>一、選擇駕駛人</h2>
+<div class="muted">請選擇本人姓名，系統將比對今日後台登記的公務車支援紀錄。每次開啟頁面，名單會重新隨機排列。</div>
+<div class="field" style="margin-top:15px"><label for="driver">駕駛人姓名</label><select id="driver"><option value="">載入駕駛人名單…</option></select></div>
+<button id="findBtn" type="button">查詢今日待回報紀錄</button>
+<div id="lookupMsg" class="message"></div>
+<div id="records"></div>
+</section>
+<section class="panel" id="reportPanel" style="display:none">
+<h2>二、回報公務車使用結束</h2>
+<div class="muted">請確認選取的支援紀錄，並在車輛停妥後拍攝儀表板。</div>
+<div id="chosenRecord" style="background:#edf3ed;border-radius:10px;padding:12px;margin:12px 0"></div>
+<div class="field"><label for="endTime">停妥時間</label><input id="endTime" type="time" required><div class="hint">預設為目前時間；請依實際停妥時間確認。</div></div>
+<div class="field"><label for="mileage">結束里程（公里）</label><input id="mileage" type="number" min="0" max="9999999" step="0.1" placeholder="請輸入儀表板顯示的累積里程" required></div>
+<div class="field"><label>儀表板照片（必填）</label><div class="photo-box"><div>📷 拍攝或上傳儀表板照片</div><div class="hint">照片請清楚呈現儀表板時間及里程。支援 JPG、PNG、WebP，最大 8MB。</div><input id="photo" type="file" accept="image/*" capture="environment" required><img id="preview" class="preview" alt="儀表板照片預覽"></div></div>
+<button id="submitBtn" type="button">確認送出結束回報</button>
+<div id="submitMsg" class="message"></div>
+</section>
+<div class="foot">本頁為公務車結束回報專用前台，不需管理中心帳號登入。</div>
+</main>
+<script>
+(function(){
+"use strict";
+const SUPABASE_URL="https://onebxqajsiqmhfcizaxl.supabase.co";
+const SUPABASE_ANON_KEY="sb_publishable_TihaeP-c-zcnydbqeuN7_A_Qc9eL7Zq";
+const FUNCTION_URL=SUPABASE_URL+"/functions/v1/vehicle-support-end-report";
+const NAMES=["吳迪益","林譽恩","李豪杰","戴維辰","李昱奇","王耀樟","方思喻","許家瑋","林恒甫"];
+const $=id=>document.getElementById(id);
+let selectedRecord=null,photoData=null,photoMime="image/jpeg";
+function msg(id,text,type){$(id).textContent=text;$(id).className="message"+(type?" "+type:"");}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;}
+function setLocalTime(){const d=new Date();$("endTime").value=String(d.getHours()).padStart(2,"0")+":"+String(d.getMinutes()).padStart(2,"0");}
+function esc(v){return String(v==null?"":v).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+$("driver").innerHTML='<option value="">請選擇駕駛人</option>'+shuffle([...NAMES]).map(n=>'<option value="'+esc(n)+'">'+esc(n)+'</option>').join("");
+async function api(payload){const r=await fetch(FUNCTION_URL,{method:"POST",headers:{"Content-Type":"application/json","apikey":SUPABASE_ANON_KEY},body:JSON.stringify(payload)});const j=await r.json().catch(()=>({error:"伺服器回應格式不正確。"}));if(!r.ok)throw new Error(j.error||"資料處理失敗。");return j;}
+$("findBtn").onclick=async()=>{const name=$("driver").value;if(!name){msg("lookupMsg","請先選擇駕駛人姓名。","error");return;}$("findBtn").disabled=true;$("records").innerHTML="";$("reportPanel").style.display="none";msg("lookupMsg","正在查詢今日支援紀錄…");try{const result=await api({action:"lookup",driver_name:name});const list=result.records||[];if(!list.length){msg("lookupMsg","今日沒有找到此駕駛人尚未完成回報的支援紀錄。若確有支援紀錄，請確認後台駕駛人姓名及日期登記正確。","");return;}msg("lookupMsg","找到 "+list.length+" 筆今日待回報紀錄，請選擇本次要結束回報的行程。","success");$("records").innerHTML=list.map((r,i)=>'<label class="record"><input type="radio" name="record" value="'+r.id+'" '+(i===0?"":"")+'><span><strong>'+esc(r.departure_time||"未登記出發時間")+'｜'+esc(r.pickup_location)+' → '+esc(r.destination)+'</strong><small>支援日期：'+esc(r.support_date)+'　駕駛人：'+esc(r.driver_name)+'</small></span></label>').join("");$("records").querySelectorAll('input[name="record"]').forEach(el=>el.onchange=()=>{selectedRecord=list.find(r=>String(r.id)===el.value);$("chosenRecord").innerHTML="<strong>"+esc(selectedRecord.departure_time||"未登記出發時間")+"｜"+esc(selectedRecord.pickup_location)+" → "+esc(selectedRecord.destination)+"</strong><small>支援日期："+esc(selectedRecord.support_date)+"</small>";$("reportPanel").style.display="block";setLocalTime();msg("submitMsg","","");$("reportPanel").scrollIntoView({behavior:"smooth",block:"start"});});}catch(e){msg("lookupMsg",e.message,"error");}finally{$("findBtn").disabled=false;}};
+$("photo").onchange=async()=>{const f=$("photo").files[0];photoData=null;if(!f){$("preview").style.display="none";return;}if(!f.type.startsWith("image/")){msg("submitMsg","請選擇圖片檔案。","error");return;}if(f.size>8*1024*1024){msg("submitMsg","照片超過 8MB，請重新拍攝或縮小後上傳。","error");$("photo").value="";return;}try{const data=await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(reader.result);reader.onerror=reject;reader.readAsDataURL(f);});const img=await new Promise((resolve,reject)=>{const im=new Image();im.onload=()=>resolve(im);im.onerror=reject;im.src=data;});const canvas=document.createElement("canvas"),scale=Math.min(1,1600/Math.max(img.width,img.height));canvas.width=Math.round(img.width*scale);canvas.height=Math.round(img.height*scale);canvas.getContext("2d").drawImage(img,0,0,canvas.width,canvas.height);photoData=canvas.toDataURL("image/jpeg",0.82);photoMime="image/jpeg";$("preview").src=photoData;$("preview").style.display="inline-block";msg("submitMsg","照片已載入，送出時將以適合上傳的尺寸儲存。","success");}catch(e){msg("submitMsg","照片讀取失敗，請重新選擇。","error");}};
+$("submitBtn").onclick=async()=>{if(!selectedRecord){msg("submitMsg","請先選擇支援紀錄。","error");return;}if(!$("endTime").value){msg("submitMsg","請確認停妥時間。","error");return;}if($("mileage").value===""||Number($("mileage").value)<0){msg("submitMsg","請輸入正確的結束里程。","error");return;}if(!photoData){msg("submitMsg","請拍攝或上傳儀表板照片。","error");return;}const btn=$("submitBtn");btn.disabled=true;msg("submitMsg","正在上傳照片並保存回報…");try{const result=await api({action:"submit",record_id:selectedRecord.id,driver_name:$("driver").value,end_time:$("endTime").value,end_mileage:Number($("mileage").value),photo_data:photoData,photo_mime:photoMime});msg("submitMsg",result.message||"回報完成。","success");btn.textContent="已完成回報";$("findBtn").click();}catch(e){msg("submitMsg",e.message,"error");btn.disabled=false;}};
+})();
+</script>
+</body>
+</html>
